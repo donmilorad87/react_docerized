@@ -1,70 +1,62 @@
-# Getting Started with Create React App
+# React Dockerized
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A Create React App project wrapped in a complete Docker workflow: a development container with hot reload, a separate container for running the tests, a multi-stage production image served by Nginx, and a Travis CI pipeline that runs the tests in Docker and deploys to AWS Elastic Beanstalk.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- **Development container** (`Dockerfile.dev`, `node:21-alpine`) running the CRA dev server with the source mounted as a volume, so changes reload live.
+- **Test container** - a second Compose service that runs `npm run test` against the same mounted source.
+- **Production image** (`Dockerfile`) - multi-stage build: `node:16-alpine` builds the app, then the static files are copied into an `nginx` image on port 80.
+- **CI/CD** (`.travis.yml`) - builds the dev image, runs the tests with `CI=true`, and on the `master` branch deploys to AWS Elastic Beanstalk. AWS credentials come from the `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` environment variables in Travis.
 
-### `npm start`
+## Tech stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- React 18 (Create React App, `react-scripts` 5)
+- Jest + React Testing Library
+- Docker, Docker Compose, Nginx
+- Travis CI, AWS Elastic Beanstalk
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Getting started
 
-### `npm test`
+### Development with Docker
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+docker compose -f docker-compose-dev.yml up --build
+```
 
-### `npm run build`
+- App: <http://localhost:3000>
+- The `tests` service runs the test suite in watch mode alongside it.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### Production image
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+docker compose up --build
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+The built app is served by Nginx at <http://localhost>.
 
-### `npm run eject`
+### Without Docker
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+npm install
+npm start          # dev server on http://localhost:3000
+npm test           # test runner in watch mode
+npm run build      # production build into build/
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Project structure
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```
+.
+├── Dockerfile               # production: build with Node, serve with Nginx
+├── Dockerfile.dev           # development / test image
+├── docker-compose.yml       # production service (port 80)
+├── docker-compose-dev.yml   # web (port 3000) + tests services
+├── .travis.yml              # CI: test in Docker, deploy to Elastic Beanstalk
+├── public/
+└── src/                     # React app and tests
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## License
 
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+See [LICENSE](LICENSE).
